@@ -1,0 +1,57 @@
+# ---------------------------------------------------------------
+# PhishXplain - Explainable Phishing Website Detection System
+# (feature selection + voting ensemble + SHAP). Paths are relative to the project root.
+# ---------------------------------------------------------------
+project:
+  name: "An Explainable Phishing Website Detection System Using Feature Selection and Ensemble Machine Learning"
+  short_name: "PhishXplain"
+  random_state: 42
+
+data:
+  # Hannousse & Yahiouche (2021) web-page phishing dataset: 11,430 URLs (5,715 phishing / 5,715 legitimate),
+  # 87 features = 56 URL-based + 24 page-content + 7 external-service features, label column "status"
+  csv: "data/raw/dataset_phishing.csv"
+  url_column: "url"
+  label_column: "status"
+  positive_label: "phishing"
+  test_size: 0.20
+  cv_folds: 5
+  cv_repeats: 2          # model-comparison CV repeats
+  nested_repeats: 2      # nested CV (feature selection inside every fold) repeats
+
+models:
+  # full  = all 87 dataset features (reported benchmark results)
+  # live  = only features the web app can compute from a typed URL without visiting the page
+  #         (URL string + WHOIS/DNS host features)
+  names: ["full", "live"]
+
+feature_selection:
+  min_nonzero: 5          # drop features that are non-zero in fewer than N training rows
+  candidate_k: [10, 15, 20, 25, 30, 40, 50, 60, 70, 87]
+  tolerance: 0.002        # smallest k whose CV accuracy is within 0.2 % of the best k
+  cv_folds: 3
+
+ensemble:
+  base_models: ["random_forest", "extra_trees", "hist_gradient_boosting", "catboost", "logistic_regression", "knn"]
+  final_strategy: "soft_voting"         # Review-1: voting-based ensemble
+  member_tolerance: 0.01                # voting members = base learners within 1 % of the best CV accuracy (min 3)
+  compare_strategies: ["soft_voting", "hard_voting", "stacking"]
+
+explainability:
+  background_samples: 100
+  global_samples: 300
+  top_features_display: 12
+
+live:
+  online_lookups: true      # WHOIS / DNS lookups for host features (set false for offline demos)
+  lookup_timeout: 4
+
+paths:
+  models_dir: "models"
+  results_dir: "results"
+  figures_dir: "results/figures"
+
+webapp:
+  host: "127.0.0.1"
+  port: 5001
+  max_upload_mb: 50
